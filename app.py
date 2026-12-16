@@ -147,7 +147,6 @@ def save_recipe(course, flavor, sentence):
         return True
     return False
 
-@app.route("/")
 HTML_PAGE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
