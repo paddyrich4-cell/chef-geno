@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template_string, request, jsonify
 import random
 import json
 import os
@@ -148,8 +148,99 @@ def save_recipe(course, flavor, sentence):
     return False
 
 @app.route("/")
+HTML_PAGE = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chef Geno AI v2.0</title>
+<style>
+:root { --bg:#0f131a; --card:#181e29; --accent:#3b82f6; --hover:#60a5fa; --text:#f1f5f9; --border:#283244; }
+* { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
+body { background:var(--bg); color:var(--text); margin:0; display:flex; justify-content:center; min-height:100vh; padding:20px; }
+.container { width:100%; max-width:780px; background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,0.4); }
+.header { background:#121720; padding:16px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.ascii-logo { font-family:'Courier New',monospace; color:var(--accent); font-size:11px; line-height:1.15; margin:0; font-weight:bold; }
+.controls, .quick-bar, .input-area { display:flex; gap:10px; flex-wrap:wrap; }
+.quick-bar { padding:12px 20px; background:#141923; border-bottom:1px solid var(--border); }
+.input-area { padding:16px 20px; background:#121720; border-top:1px solid var(--border); flex-wrap:nowrap; }
+select, button { background:var(--bg); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:14px; cursor:pointer; }
+.quick-btn { background:#202837; font-size:13px; }
+.quick-btn:hover { border-color:var(--accent); color:var(--accent); }
+.chat-box { flex:1; padding:20px; overflow-y:auto; max-height:460px; display:flex; flex-direction:column; gap:14px; }
+.msg { max-width:82%; padding:12px 16px; border-radius:12px; line-height:1.5; white-space:pre-wrap; font-size:15px; }
+.msg.user { background:var(--accent); color:#fff; align-self:flex-end; border-bottom-right-radius:2px; }
+.msg.geno { background:#202837; border:1px solid var(--border); align-self:flex-start; border-bottom-left-radius:2px; }
+.tag { display:block; font-size:11px; font-weight:700; letter-spacing:0.8px; color:var(--accent); margin-bottom:4px; }
+input[type="text"] { flex:1; background:var(--bg); color:var(--text); border:1px solid var(--border); padding:12px 16px; border-radius:10px; font-size:15px; }
+.send-btn { background:var(--accent); color:#fff; font-weight:bold; border:none; padding:0 22px; }
+.send-btn:hover { background:var(--hover); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <pre class="ascii-logo">   
+   ╔══════════════╗
+   ║  ╔═══════════╝
+   ║  ║     ENO v2.0
+   ║  ║   ════════
+   ║  ║        ║ ║
+   ║  ╚════════╝ ║
+   ╚═════════════╝
+   [  G E N O  A I ]</pre>
+    <div class="controls">
+      <select id="dietSelect"><option value="standard">🥩 Standard Diet</option><option value="vegetarian">🥗 Vegetarian</option><option value="vegan">🌱 Vegan</option></select>
+      <select id="flavorSelect"><option value="any">✨ Any Flavor</option><option value="sweet">🍯 Sweet</option><option value="savory">🧄 Savory</option></select>
+    </div>
+  </div>
+  <div class="quick-bar">
+    <button class="quick-btn" onclick="sendMessage('surprise me')">🎲 Surprise Me</button>
+    <button class="quick-btn" onclick="sendMessage('full course')">🍽️ Full Course</button>
+    <button class="quick-btn" onclick="sendMessage('menu')">📜 Full Menu</button>
+    <button class="quick-btn" onclick="sendMessage('yum')">❤️ Yum (Save Last)</button>
+    <button class="quick-btn" onclick="clearChat()">🔄 Refresh Chat</button>
+  </div>
+  <div class="chat-box" id="chatBox">
+    <div class="msg geno"><span class="tag">CHEF GENO ONLINE</span>Kitchen is open! Pick your diet above, click a quick button, or ask for a dish.</div>
+  </div>
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="Ask for breakfast, tacos, vegan dinner, surprise me..." onkeypress="if(event.key==='Enter') sendMessage()">
+    <button class="send-btn" onclick="sendMessage()">Send</button>
+  </div>
+</div>
+<script>
+async function sendMessage(presetText = null) {
+  const input = document.getElementById("userInput");
+  const text = presetText || input.value.trim();
+  if (!text) return;
+  appendMessage(text, "user");
+  if (!presetText) input.value = "";
+  const res = await fetch("/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: text, diet: document.getElementById("dietSelect").value, flavor: document.getElementById("flavorSelect").value })
+  });
+  const data = await res.json();
+  appendMessage(data.reply, "geno", data.tag);
+}
+function appendMessage(text, sender, tag = "") {
+  const box = document.getElementById("chatBox");
+  const div = document.createElement("div");
+  div.className = `msg ${sender}`;
+  if (tag) { const s = document.createElement("span"); s.className = "tag"; s.textContent = tag; div.appendChild(s); }
+  div.appendChild(document.createTextNode(text));
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function clearChat() {
+  document.getElementById("chatBox").innerHTML = `<div class="msg geno"><span class="tag">CHEF GENO ONLINE</span>Chat refreshed! Kitchen is open.</div>`;
+}
+</script>
+</body>
+</html>"""
+
+@app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template_string(HTML_PAGE)
 
 @app.route("/chat", methods=["POST"])
 def chat():
